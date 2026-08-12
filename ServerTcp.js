@@ -1,4 +1,3 @@
-const { triggerAsyncId } = require(`async_hooks`);
 const  netw =  require(`net`);
 
 /*data_base_redis_set_as_key_value_lol*/
@@ -11,16 +10,16 @@ let  tasks = [
 ]
 
 function  pars_req(buffer){
-   const [header_part, body_part]=  buffer.split(`/r/n/r/n`);
+   const [header_part, body_part]=  buffer.split(`\r\n\r\n`);
    const  lines  =  header_part.split(`\r\n`);
    const  [method , path] =  lines[0].split(' ');
    const  metadata =  {};
-   for(let i = 1;i <  lines.length();i++)
+   for(let i = 1;i <  lines.length;i++)
    {
-        const  indx =  lines.indexof(':');
-        if(indx ==  -1)
+        const  indx =  lines[i].indexof(':');
+        if(indx === -1)
             continue;
-        metadata[lines[i].slice(0,indx).trim().toLowercase()] = lines[i].slice(indx + 1).trim().toLowercase()
+        metadata[lines[i].slice(0,indx).trim().toLowerCase()] = lines[i].slice(indx + 1).trim().toLowercase()
    }
    return {
     method,
@@ -32,13 +31,13 @@ function  pars_req(buffer){
 
 function  send_(socket,status,obj)
 {
-    document  =  JSON.stringify(obj);
+    const document  =  JSON.stringify(obj);
       const response =
     `HTTP/1.1 ${status}\r\n` +
     `Content-Type: application/json\r\n` +
     `Content-Length: ${Buffer.byteLength(document)}\r\n` +
     `Connection: close\r\n\r\n` +
-    body;
+    document;
     socket.write(response);
     socket.end();
 }
@@ -47,16 +46,16 @@ function  _router(req ,socket)
 {
     const  {method ,path,body} =  req;
     if(method === `GET` &&  path === `/tasks`)
-            send(socket,`200k ok`,tasks);
+            send_(socket,`200k ok`,tasks);
     if(method ===  `GET` &&  path ===  `/tasks/`)
     {
         const  size =  tasks.size();
         if(path.size() == 7 || path[7] == '*')
              return send(socket,`200k ok`,tasks);
-        else  if(size - 1 < (tasks[7] - '0'))
-            return send(socket,`404 not found`,task[4]);
-        const  task =  tasks.find(t => t.id === (tasks[7] - '0'));
-        send(socket,`200(success) : ok`,task);
+        else  if(size - 1 < (path[7] - '0'))
+            return send_(socket,`404 not found`,task[4]);
+        const  task =  tasks.find(t => t.id === (path[7] - '0'));
+        send_(socket,`200(success) : ok`,task);
     }
     if(method === `POST` && path === `/tasks`)
     {
@@ -86,7 +85,7 @@ server =  netw.createServer(Socket =>{
     let  buffer  =  '';
     server.on('data',(chrunk) =>{
         buffer +=chrunk.toString();
-        if(buffer.includes(`/r/n/r/n`))
+        if(buffer.includes(`\r\n\r\n`))
         {
             const  rea_data = pars_req(buffer);
             _router(Socket,rea_data);
@@ -103,5 +102,5 @@ server.on(`error`,(err)=>
         console.error(`Server error`, err.message);
 })
 
-Server.listen((4242),() => {
+server.listen((4242),() => {
     console.log(`waiting for connection`) });
